@@ -61,6 +61,10 @@ class StudentAgent(Agent):
         # helpers.get_valid_moves / check_winner already respect them; your own
         # move generator and evaluation function must too.
         # TODO: replace with your search. Keep (time.perf_counter() - start) < STEP_TIME_LIMIT - margin.
+        if not self.fully_initialized:
+            self.calculate_tile_values(board)
+
+        self.alpha_beta(board,reserves, player, opponent, -1000, 1000, 0, True)
         return random_move(board, reserves, player)
 
     def calculate_tile_values(self, board):
@@ -81,7 +85,8 @@ class StudentAgent(Agent):
                 self.winning_lines = np.append(self.winning_lines, self.diagonals[i-1]) # Add the
                 # diagonal to the winning lines array
         self.winning_lines = np.delete(self.winning_lines, self.obstacle_index[0], axis=0)
-        self.winning_lines = np.delete(self.winning_lines, self.obstacle_index[1]+BOARD_SIZE, axis=0)
+        self.winning_lines = np.delete(self.winning_lines, self.obstacle_index[1]+BOARD_SIZE-1, axis=0)
+        self.fully_initialized = True
 
     def board_eval(self, board, reserves, player, opponent):
         factors ={ #weights set arbitrarily
@@ -102,7 +107,6 @@ class StudentAgent(Agent):
             },
         }
         winning_score = sum(factor["weight"] for factor in factors.values())
-
         total_score = 0
         # checking for mate in 1 or 2:
         moves = get_valid_moves(board, reserves, player)
@@ -137,9 +141,24 @@ class StudentAgent(Agent):
 
             if cells_won >= 2:
                 factors["proximity_to_mate"]["score"] +=1
-        self.fully_initialized = True
         for factor in factors.values():
-            total_score+= factor["weight"]*(factor["score"]/factor["max"])
+            total_score += factor["weight"]*(factor["score"]/factor["max"])
         return total_score
 
-
+    def alpha_beta(self, board, reserves, player, opponent, alpha, beta, depth, players_turn):
+        depth_limit = 2
+        print(depth)
+        if depth == depth_limit:
+            return self.board_eval(board, reserves, player, opponent)
+        moves = get_valid_moves(board, reserves, player)
+        for move in moves:
+            b, r = after(board, reserves, player, move)
+            if players_turn:
+                alpha = max(alpha, self.alpha_beta(b, r, player, opponent, alpha, beta,
+                                              depth+1, False))
+                if alpha >= beta: return beta
+            else:
+                beta = min(beta, self.alpha_beta(b, r, player, opponent, alpha, beta,
+                                              depth+1, True))
+                if alpha >= beta: return beta
+        return alpha if players_turn else beta
