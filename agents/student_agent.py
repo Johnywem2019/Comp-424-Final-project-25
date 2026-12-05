@@ -6,7 +6,7 @@ from helpers import (Move, get_valid_moves, execute_move, check_winner,
 from constants import *
 import numpy as np
 import time
-#repository link 
+#repository link https://github.com/Johnywem2019/Comp-424-Final-project-25/blob/main/agents/student_agent.py
 @register_agent("student_agent")          # do not change this string
 class StudentAgent(Agent):
     def __init__(self):
